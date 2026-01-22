@@ -31,25 +31,32 @@ class HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        adapter = TaskAdapter(emptyList()) { task ->
-            // Przejście do szczegółów zadania
-            val bundle = Bundle().apply { putInt("taskId", task.id) }
-            findNavController().navigate(R.id.action_homeFragment_to_taskDetailFragment, bundle)
-        }
+        // Inicjalizacja adaptera z dwoma funkcjami:
+        // 1. Kliknięcie w element -> idź do szczegółów
+        // 2. Kliknięcie w checkbox -> zaktualizuj status w bazie
+        adapter = TaskAdapter(
+            emptyList(),
+            onTaskClick = { task ->
+                val bundle = Bundle().apply { putInt("taskId", task.id) }
+                findNavController().navigate(R.id.action_homeFragment_to_taskDetailFragment, bundle)
+            },
+            onTaskCompletionChanged = { task, isChecked ->
+                viewModel.updateTaskStatus(task, isChecked)
+            }
+        )
+
         binding.recyclerView.layoutManager = LinearLayoutManager(context)
         binding.recyclerView.adapter = adapter
 
-        viewModel.allTasks.observe(viewLifecycleOwner) { tasks ->
+        viewModel.activeTasks.observe(viewLifecycleOwner) { tasks ->
             adapter.updateData(tasks)
         }
 
-        // Dodawanie nowego zadania (prosty dialog)
         binding.fabAdd.setOnClickListener {
             showAddTaskDialog()
         }
 
-        // Wyświetlanie pogody
-        viewModel.loadWeather("Bialystok") // Możesz zmienić na dynamiczną lokalizację
+        viewModel.loadWeather("Bialystok")
         viewModel.weather.observe(viewLifecycleOwner) { weather ->
             weather?.let {
                 binding.textWeather.text = "Pogoda: ${it.name}: ${it.main.temp}°C, ${it.weather.firstOrNull()?.description}"
@@ -63,6 +70,7 @@ class HomeFragment : Fragment() {
 
         val layout = LinearLayout(requireContext())
         layout.orientation = LinearLayout.VERTICAL
+        layout.setPadding(50, 40, 50, 10)
 
         val inputTitle = EditText(requireContext())
         inputTitle.hint = "Tytuł"

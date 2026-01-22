@@ -11,19 +11,36 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/textTitle"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tytuł"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/textTitle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:text="Tytuł zadania"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/black"/>
+
+            <CheckBox
+                android:id="@+id/checkboxComplete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Zakończ" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PENDING"
+            android:text="Do zrobienia"
+            android:textStyle="italic"
+            android:layout_marginTop="4dp"
             android:textColor="#FF9800" />
 
         <LinearLayout
@@ -38,14 +55,16 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="Lokalizacja" />
+                android:text="Lokalizacja"
+                android:textColor="#757575"/>
 
             <Button
                 android:id="@+id/btnMap"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Mapa"
-                android:textSize="12sp"/>
+                android:textSize="12sp"
+                style="@style/Widget.MaterialComponents.Button.TextButton"/>
         </LinearLayout>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

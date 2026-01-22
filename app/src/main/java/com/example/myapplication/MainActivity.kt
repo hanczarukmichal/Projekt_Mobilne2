@@ -1,34 +1,33 @@
 package com.example.myapplication
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.setupActionBarWithNavController
-import com.example.myapplication.databinding.ActivityMainBinding
+import androidx.navigation.ui.setupWithNavController
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_main)
 
-        // Konfiguracja nawigacji
         val navHostFragment = supportFragmentManager
-            .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        val navController = navHostFragment.navController
 
-        if (navHostFragment != null) {
-            val navController = navHostFragment.navController
-            // To sprawia, że strzałka "wstecz" na górnym pasku działa automatycznie
-            setupActionBarWithNavController(navController)
+        val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_nav)
+
+        // To magiczna linia, która łączy menu z nawigacją
+        bottomNav.setupWithNavController(navController)
+
+        // Opcjonalnie: Ukrywanie dolnego paska gdy jesteśmy w szczegółach zadania
+        navController.addOnDestinationChangedListener { _, destination, _ ->
+            if(destination.id == R.id.taskDetailFragment) {
+                bottomNav.visibility = View.GONE
+            } else {
+                bottomNav.visibility = View.VISIBLE
+            }
         }
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        val navHostFragment = supportFragmentManager
-            .findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-        return navHostFragment?.navController?.navigateUp() == true || super.onSupportNavigateUp()
     }
 }

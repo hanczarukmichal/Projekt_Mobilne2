@@ -8,14 +8,13 @@ import kotlinx.coroutines.launch
 class TaskViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getDatabase(application).appDao()
 
-    // Lista wszystkich zadań głównych
-    val allTasks: LiveData<List<Task>> = dao.getAllTasks()
+    val activeTasks: LiveData<List<Task>> = dao.getActiveTasks()
+    val historyTasks: LiveData<List<Task>> = dao.getCompletedTasks()
 
-    // Pogoda
+    // Pogoda (bez zmian)
     private val _weather = MutableLiveData<WeatherResponse?>()
     val weather: LiveData<WeatherResponse?> get() = _weather
 
-    // --- Funkcje Zadań ---
     fun addTask(title: String, desc: String, location: String) = viewModelScope.launch {
         dao.insertTask(Task(title = title, description = desc, location = location))
     }
@@ -24,7 +23,14 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         dao.deleteTask(task)
     }
 
-    // --- Funkcje Podzadań ---
+    // NOWA FUNKCJA: Zmiana statusu głównego zadania
+    fun updateTaskStatus(task: Task, isDone: Boolean) = viewModelScope.launch {
+        val newStatus = if (isDone) TaskStatus.DONE else TaskStatus.PENDING
+        // Kopiujemy zadanie z nowym statusem
+        dao.updateTask(task.copy(status = newStatus))
+    }
+
+    // --- Podzadania (bez zmian) ---
     fun getTaskDetails(taskId: Int): LiveData<TaskWithSubtasks> {
         return dao.getTaskWithSubtasks(taskId)
     }
@@ -34,16 +40,17 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun completeSubTaskWithPhoto(subTask: SubTask, photoPath: String) = viewModelScope.launch {
-        // Oznaczamy jako zrobione i zapisujemy ścieżkę do zdjęcia
         dao.updateSubTask(subTask.copy(isCompleted = true, photoPath = photoPath))
     }
 
-    // --- Pogoda ---
+    // Z poprzedniej wersji (opcjonalne zdjęcie)
+    fun completeSubTask(subTask: SubTask, photoPath: String?) = viewModelScope.launch {
+        dao.updateSubTask(subTask.copy(isCompleted = true, photoPath = photoPath))
+    }
+
     fun loadWeather(city: String) = viewModelScope.launch {
         try {
-            // Użyj swojego API Key tutaj.
-            // Poprawka: Dodano .body() aby wyciągnąć dane z odpowiedzi Retrofita
-            val response = RetrofitInstance.api.getCurrentWeather(city, "metric", "caa433b19adf678e77b5fe083ab5651e") // Wstaw tutaj swój klucz
+            val response = RetrofitInstance.api.getCurrentWeather(city, "metric", "caa433b19adf678e77b5fe083ab5651e")
             if (response.isSuccessful) {
                 _weather.postValue(response.body())
             }
@@ -51,7 +58,5 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
             e.printStackTrace()
         }
     }
-}
 
-// USUNIĘTO KLASĘ TaskViewModelFactory, PONIEWAŻ MASZ JĄ JUŻ W OSOBNYM PLIKU
-// To naprawia błąd "Redeclaration"
+}

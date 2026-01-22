@@ -36,13 +36,31 @@
 
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnSubTaskDone"
+        <LinearLayout
+            android:id="@+id/actionButtonsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:layout_marginTop="8dp"
-            android:text="Wykonaj i zrób zdjęcie"
-            android:backgroundTint="#4CAF50"/>
+            android:gravity="end">
+
+            <Button
+                android:id="@+id/btnGallery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Galeria"
+                android:textSize="12sp"
+                android:layout_marginEnd="8dp"
+                android:backgroundTint="#FF9800"/>
+
+            <Button
+                android:id="@+id/btnDone"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Gotowe"
+                android:textSize="12sp"
+                android:backgroundTint="#4CAF50"/>
+        </LinearLayout>
 
         <ImageView
             android:id="@+id/subTaskImage"

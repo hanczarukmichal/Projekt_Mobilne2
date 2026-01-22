@@ -2,7 +2,6 @@ package com.example.myapplication.ui
 
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,7 +11,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -22,7 +20,6 @@ import com.example.myapplication.R
 import com.example.myapplication.data.SubTask
 import com.example.myapplication.viewmodel.TaskViewModel
 import com.example.myapplication.viewmodel.TaskViewModelFactory
-import java.io.File
 
 class TaskDetailFragment : Fragment() {
 
@@ -30,30 +27,28 @@ class TaskDetailFragment : Fragment() {
     private var taskId: Int = 0
     private lateinit var subTaskAdapter: SubTaskAdapter
 
-    // Zmienne do obsługi aparatu
-    private var currentPhotoUri: Uri? = null
-    private var tempSubTaskForPhoto: SubTask? = null
+    private var tempSubTaskForAction: SubTask? = null
 
-    // Launcher aparatu - co robić po zrobieniu zdjęcia
-    private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        if (success && currentPhotoUri != null && tempSubTaskForPhoto != null) {
-            // Zapisz ścieżkę zdjęcia w bazie i oznacz jako zrobione
-            viewModel.completeSubTaskWithPhoto(tempSubTaskForPhoto!!, currentPhotoUri.toString())
-            Toast.makeText(context, "Zdjęcie zapisane!", Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(context, "Anulowano robienie zdjęcia", Toast.LENGTH_SHORT).show()
+    // USUNIĘTO: takePictureLauncher (aparat)
+
+    // Zostawiamy Launcher galerii
+    private val pickGalleryLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && tempSubTaskForAction != null) {
+            // Zapisujemy URI w bazie i kończymy zadanie.
+            // Ważne: W prawdziwej aplikacji warto skopiować plik do prywatnego folderu appki,
+            // ale na potrzeby projektu szkolnego użycie URI bezpośrednio często wystarcza (dopóki plik w galerii istnieje).
+            viewModel.completeSubTask(tempSubTaskForAction!!, uri.toString())
+            Toast.makeText(context, "Wybrano zdjęcie z galerii!", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        // Ładowanie layoutu
         return inflater.inflate(R.layout.fragment_task_detail, container, false)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // Pobranie ID zadania przekazanego z HomeFragment
         taskId = arguments?.getInt("taskId") ?: 0
 
         val recyclerSubtasks = view.findViewById<RecyclerView>(R.id.recyclerSubtasks)
@@ -61,16 +56,21 @@ class TaskDetailFragment : Fragment() {
         val inputSub = view.findViewById<EditText>(R.id.inputSubtask)
         val titleView = view.findViewById<TextView>(R.id.detailTaskTitle)
 
-        // Setup Adaptera
-        subTaskAdapter = SubTaskAdapter { subTask ->
-            // Akcja po kliknięciu "Zrób zdjęcie"
-            tempSubTaskForPhoto = subTask
-            launchCamera()
-        }
+        // Setup Adaptera z 2 callbackami (Galeria i Gotowe)
+        subTaskAdapter = SubTaskAdapter(
+            onGalleryClick = { subTask ->
+                tempSubTaskForAction = subTask
+                pickGalleryLauncher.launch("image/*")
+            },
+            onDoneClick = { subTask ->
+                // Zakończ bez zdjęcia
+                viewModel.completeSubTask(subTask, null)
+            }
+        )
+
         recyclerSubtasks.layoutManager = LinearLayoutManager(context)
         recyclerSubtasks.adapter = subTaskAdapter
 
-        // Obserwowanie konkretnego zadania i jego podzadań
         viewModel.getTaskDetails(taskId).observe(viewLifecycleOwner) { taskWithSub ->
             taskWithSub?.let {
                 titleView.text = it.task.title
@@ -78,7 +78,6 @@ class TaskDetailFragment : Fragment() {
             }
         }
 
-        // Dodawanie nowego podzadania
         btnAdd.setOnClickListener {
             val desc = inputSub.text.toString()
             if (desc.isNotEmpty()) {
@@ -90,33 +89,15 @@ class TaskDetailFragment : Fragment() {
         }
     }
 
-    private fun launchCamera() {
-        try {
-            // Tworzenie tymczasowego pliku na zdjęcie
-            val photoFile = File.createTempFile(
-                "IMG_${System.currentTimeMillis()}_",
-                ".jpg",
-                requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES)
-            )
-
-            // Pobieranie URI przez FileProvider (wymagane w nowym Androidzie)
-            currentPhotoUri = FileProvider.getUriForFile(
-                requireContext(),
-                "${requireContext().packageName}.provider",
-                photoFile
-            )
-
-            // Uruchomienie aparatu
-            takePictureLauncher.launch(currentPhotoUri)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(context, "Błąd aparatu: ${e.message}", Toast.LENGTH_SHORT).show()
-        }
-    }
+    // USUNIĘTO: fun launchCamera()
 }
 
-// --- Adapter dla listy podzadań (w tym samym pliku dla wygody) ---
-class SubTaskAdapter(private val onPhotoClick: (SubTask) -> Unit) : RecyclerView.Adapter<SubTaskAdapter.Holder>() {
+// --- Zaktualizowany Adapter (bez aparatu) ---
+class SubTaskAdapter(
+    private val onGalleryClick: (SubTask) -> Unit,
+    private val onDoneClick: (SubTask) -> Unit
+) : RecyclerView.Adapter<SubTaskAdapter.Holder>() {
+
     private var list: List<SubTask> = emptyList()
 
     fun submitList(newList: List<SubTask>) {
@@ -126,7 +107,10 @@ class SubTaskAdapter(private val onPhotoClick: (SubTask) -> Unit) : RecyclerView
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val desc: TextView = view.findViewById(R.id.subTaskDesc)
-        val btnPhoto: Button = view.findViewById(R.id.btnSubTaskDone)
+        val actionContainer: View = view.findViewById(R.id.actionButtonsContainer)
+        // USUNIĘTO: val btnCamera: Button
+        val btnGallery: Button = view.findViewById(R.id.btnGallery)
+        val btnDone: Button = view.findViewById(R.id.btnDone)
         val img: ImageView = view.findViewById(R.id.subTaskImage)
         val checkIcon: ImageView = view.findViewById(R.id.checkIcon)
     }
@@ -141,23 +125,26 @@ class SubTaskAdapter(private val onPhotoClick: (SubTask) -> Unit) : RecyclerView
         holder.desc.text = item.description
 
         if (item.isCompleted) {
-            // Jeśli zrobione: ukryj przycisk, pokaż zdjęcie i "ptaszka"
-            holder.btnPhoto.visibility = View.GONE
-            holder.img.visibility = View.VISIBLE
+            holder.actionContainer.visibility = View.GONE
             holder.checkIcon.visibility = View.VISIBLE
 
-            // Ładowanie zdjęcia biblioteką Coil
-            holder.img.load(item.photoPath) {
-                crossfade(true)
-                placeholder(android.R.drawable.ic_menu_gallery)
+            if (!item.photoPath.isNullOrEmpty()) {
+                holder.img.visibility = View.VISIBLE
+                holder.img.load(item.photoPath) {
+                    crossfade(true)
+                    placeholder(android.R.drawable.ic_menu_gallery)
+                }
+            } else {
+                holder.img.visibility = View.GONE
             }
         } else {
-            // Jeśli niezrobione: pokaż przycisk
-            holder.btnPhoto.visibility = View.VISIBLE
-            holder.img.visibility = View.GONE
+            holder.actionContainer.visibility = View.VISIBLE
             holder.checkIcon.visibility = View.GONE
+            holder.img.visibility = View.GONE
 
-            holder.btnPhoto.setOnClickListener { onPhotoClick(item) }
+            // USUNIĘTO obsługę btnCamera
+            holder.btnGallery.setOnClickListener { onGalleryClick(item) }
+            holder.btnDone.setOnClickListener { onDoneClick(item) }
         }
     }
 

@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,23 +7,27 @@
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.example.myapplication.ui.HomeFragment"
-        android:label="fragment_home"
+        android:label="Zadania"
         tools:layout="@layout/fragment_home">
-
         <action
             android:id="@+id/action_homeFragment_to_taskDetailFragment"
             app:destination="@id/taskDetailFragment" />
     </fragment>
 
     <fragment
+        android:id="@+id/historyFragment"
+        android:name="com.example.myapplication.ui.HistoryFragment"
+        android:label="Historia"
+        tools:layout="@layout/fragment_home">
+
+        <action
+            android:id="@+id/action_historyFragment_to_taskDetailFragment"
+            app:destination="@id/taskDetailFragment" />
+    </fragment>
+
+    <fragment
         android:id="@+id/taskDetailFragment"
         android:name="com.example.myapplication.ui.TaskDetailFragment"
-        android:label="fragment_task_detail"
-        tools:layout="@layout/fragment_task_detail">
-
-        <argument
-            android:name="taskId"
-            app:argType="integer"
-            android:defaultValue="0" />
-    </fragment>
+        android:label="Szczegóły"
+        tools:layout="@layout/fragment_task_detail" />
 </navigation>
